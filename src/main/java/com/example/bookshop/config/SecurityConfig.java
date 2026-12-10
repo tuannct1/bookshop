@@ -1,18 +1,20 @@
 package com.example.bookshop.config;
 
-
+import com.example.bookshop.dto.response.ApiResponse;
+import com.example.bookshop.security.CustomUserDetailsService;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.oauth2.jwt.Jwt;
-
-import java.util.Collection;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -22,12 +24,11 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
-
-import com.example.bookshop.security.CustomUserDetailsService;
-import lombok.*;
-
+import java.nio.charset.StandardCharsets;
 
 @RequiredArgsConstructor
 @Configuration
@@ -35,10 +36,55 @@ import lombok.*;
 public class SecurityConfig {
     private final JwtDecoderConfig decoderConfig;
     private final CustomUserDetailsService customUserDetailsService;
+    private final ObjectMapper objectMapper;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(); 
+    }
+
+    @Bean
+    public BearerTokenResolver bearerTokenResolver() {
+        BearerTokenResolver defaultResolver = new DefaultBearerTokenResolver();
+        return request -> {
+            String requestPath = request.getRequestURI().substring(request.getContextPath().length());
+            if (isPublicAuthEndpoint(requestPath)) {
+                return null;
+            }
+            return defaultResolver.resolve(request);
+        };
+    }
+
+    private boolean isPublicAuthEndpoint(String requestPath) {
+        return requestPath.equals("/api/auth")
+                || requestPath.startsWith("/api/auth/")
+                || requestPath.equals("/api/login")
+                || requestPath.equals("/api/register")
+                || requestPath.equals("/api/refresh");
+    }
+
+    @Bean
+    public AuthenticationEntryPoint authenticationEntryPoint() {
+        return (request, response, authenticationException) -> {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            ApiResponse<Void> body = ApiResponse.error(
+                    "Authentication failed: token is missing, invalid, or expired");
+            response.getWriter().write(objectMapper.writeValueAsString(body));
+        };
+    }
+
+    @Bean
+    public AccessDeniedHandler accessDeniedHandler() {
+        return (request, response, accessDeniedException) -> {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            ApiResponse<Void> body = ApiResponse.error(
+                    "Access denied: you do not have permission to access this resource");
+            response.getWriter().write(objectMapper.writeValueAsString(body));
+        };
     }
 
     @Bean
@@ -54,12 +100,21 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/books/**", "/api/categories/**").permitAll()
                 .requestMatchers("/api/orders/vnpay-return").permitAll()
                 .requestMatchers("/api/books/**").hasRole("ADMIN")
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 
                 .anyRequest().authenticated()
             )
-            .oauth2ResourceServer((oauth2) -> oauth2.jwt(jwtConfigurer -> jwtConfigurer.decoder(decoderConfig)
-            .jwtAuthenticationConverter(jwtAuthenticationConverter())));
+            .exceptionHandling(exceptions -> exceptions
+                    .authenticationEntryPoint(authenticationEntryPoint())
+                    .accessDeniedHandler(accessDeniedHandler()))
+            .oauth2ResourceServer(oauth2 -> oauth2
+                    .bearerTokenResolver(bearerTokenResolver())
+                    .authenticationEntryPoint(authenticationEntryPoint())
+                    .accessDeniedHandler(accessDeniedHandler())
+                    .jwt(jwtConfigurer -> jwtConfigurer
+                            .decoder(decoderConfig)
+                            .jwtAuthenticationConverter(jwtAuthenticationConverter())));
 
         return http.build();
     }
@@ -70,24 +125,16 @@ public class SecurityConfig {
         DaoAuthenticationProvider authenticationProvider = new DaoAuthenticationProvider(customUserDetailsService);
         authenticationProvider.setPasswordEncoder(passwordEncoder());
         return new ProviderManager(authenticationProvider);
-}
+    }
 
-@Bean
+    @Bean
     public Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter() {
-        JwtGrantedAuthoritiesConverter grantedAuthoritiesConverter = new JwtGrantedAuthoritiesConverter();
-        grantedAuthoritiesConverter.setAuthoritiesClaimName("scope"); 
-        grantedAuthoritiesConverter.setAuthorityPrefix(""); 
-
         return jwt -> {
-            Collection<GrantedAuthority> authorities = grantedAuthoritiesConverter.convert(jwt);
-            
-            String username = jwt.getSubject(); 
-            
+            String username = jwt.getSubject();
             UserDetails userDetails = customUserDetailsService.loadUserByUsername(username);
-            
-            return new UsernamePasswordAuthenticationToken(userDetails, jwt, authorities);
+            return new UsernamePasswordAuthenticationToken(
+                    userDetails, jwt, userDetails.getAuthorities());
         };
     }
 }
-    
 

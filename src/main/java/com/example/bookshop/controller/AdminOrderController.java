@@ -1,5 +1,6 @@
 package com.example.bookshop.controller;
 
+import com.example.bookshop.dto.response.ApiResponse;
 import com.example.bookshop.dto.response.OrderResponseDTO;
 import com.example.bookshop.enums.OrderStatus;
 import com.example.bookshop.service.OrderService;
@@ -19,27 +20,27 @@ public class AdminOrderController {
     private final OrderService orderService;
 
     @GetMapping
-    public ResponseEntity<Page<OrderResponseDTO>> getAllOrders(
+    public ResponseEntity<ApiResponse<Page<OrderResponseDTO>>> getAllOrders(
             @RequestParam(required = false) OrderStatus status,
             @RequestParam(required = false) Long userId,
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         
         Page<OrderResponseDTO> response = orderService.getAllOrdersForAdmin(status, userId, pageable);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách đơn hàng thành công", response));
     }
 
     @GetMapping("/{orderId}")
-    public ResponseEntity<OrderResponseDTO> getOrderById(@PathVariable Long orderId) {
+    public ResponseEntity<ApiResponse<OrderResponseDTO>> getOrderById(@PathVariable Long orderId) {
         OrderResponseDTO response = orderService.getOrderByIdForAdmin(orderId);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success("Lấy chi tiết đơn hàng thành công", response));
     }
 
     @PutMapping("/{orderId}/status")
-    public ResponseEntity<OrderResponseDTO> updateOrderStatus(
+    public ResponseEntity<ApiResponse<OrderResponseDTO>> updateOrderStatus(
             @PathVariable Long orderId,
             @RequestParam OrderStatus status) {
         
         OrderResponseDTO response = orderService.updateOrderStatus(orderId, status);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật trạng thái đơn hàng thành công", response));
     }
 }

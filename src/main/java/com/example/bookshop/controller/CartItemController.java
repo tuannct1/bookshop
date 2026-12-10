@@ -8,6 +8,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import com.example.bookshop.security.CustomUserDetails;
 import com.example.bookshop.dto.request.CartItemRequest;
+import com.example.bookshop.dto.response.ApiResponse;
 import com.example.bookshop.dto.response.CartItemResponse;
 import com.example.bookshop.service.CartItemService;
 
@@ -21,43 +22,44 @@ public class CartItemController {
     private final CartItemService cartItemService;
 
     @PostMapping
-    public ResponseEntity<CartItemResponse> createCartItem(@RequestBody CartItemRequest cartItemRequest, @AuthenticationPrincipal CustomUserDetails userDetails) {
+    public ResponseEntity<ApiResponse<CartItemResponse>> createCartItem(@RequestBody CartItemRequest cartItemRequest, @AuthenticationPrincipal CustomUserDetails userDetails) {
         Long currentUserId = userDetails.getId();
         CartItemResponse response = cartItemService.createCartItem(currentUserId, cartItemRequest);
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Thêm sản phẩm vào giỏ hàng thành công", response));
     }
 
     @GetMapping("/my-cart") 
-    public ResponseEntity<Page<CartItemResponse>> getAllCartItems(
+    public ResponseEntity<ApiResponse<Page<CartItemResponse>>> getAllCartItems(
             @AuthenticationPrincipal CustomUserDetails userDetails, 
             Pageable pageable) {
         Long currentUserId = userDetails.getId(); 
         Page<CartItemResponse> responses = cartItemService.getAllCartItem(currentUserId, pageable);
-        return ResponseEntity.ok(responses);
+        return ResponseEntity.ok(ApiResponse.success("Lấy giỏ hàng thành công", responses));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<CartItemResponse> getCartItem(
+    public ResponseEntity<ApiResponse<CartItemResponse>> getCartItem(
             @PathVariable Long id,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         CartItemResponse response = cartItemService.getCartItem(userDetails.getId(), id);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success("Lấy thông tin sản phẩm trong giỏ hàng thành công", response));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<CartItemResponse> updateCartItem(
+    public ResponseEntity<ApiResponse<CartItemResponse>> updateCartItem(
             @PathVariable Long id, 
             @RequestBody CartItemRequest cartItemRequest,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         CartItemResponse response = cartItemService.updateCartItem(userDetails.getId(), id, cartItemRequest);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật giỏ hàng thành công", response));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCartItem(
+    public ResponseEntity<ApiResponse<Void>> deleteCartItem(
             @PathVariable Long id,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         cartItemService.deleteCartItem(userDetails.getId(), id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(ApiResponse.success("Xóa sản phẩm khỏi giỏ hàng thành công", null));
     }
 }

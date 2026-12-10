@@ -1,6 +1,7 @@
 package com.example.bookshop.controller;
 
 import com.example.bookshop.dto.request.ReviewRequestDTO;
+import com.example.bookshop.dto.response.ApiResponse;
 import com.example.bookshop.dto.response.ReviewResponseDTO;
 import com.example.bookshop.security.CustomUserDetails;
 import com.example.bookshop.service.ReviewService;
@@ -23,23 +24,24 @@ public class ReviewController {
     private final ReviewService reviewService;
 
     @PostMapping
-    public ResponseEntity<ReviewResponseDTO> createReview(
+    public ResponseEntity<ApiResponse<ReviewResponseDTO>> createReview(
             @Valid @RequestBody ReviewRequestDTO requestDTO,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         
         Long userId = userDetails.getId();
         ReviewResponseDTO response = reviewService.createReview(userId, requestDTO);
         
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Đánh giá sách thành công", response));
     }
 
     @GetMapping("/book/{bookId}")
-    public ResponseEntity<Page<ReviewResponseDTO>> getReviewsByBook(
+    public ResponseEntity<ApiResponse<Page<ReviewResponseDTO>>> getReviewsByBook(
             @PathVariable Long bookId,
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         
         Page<ReviewResponseDTO> response = reviewService.getReviewsByBook(bookId, pageable);
         
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách đánh giá thành công", response));
     }
 }

@@ -19,7 +19,11 @@ public class CustomUserDetails implements UserDetails {
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return user.getRoles().stream()
-                .map(role -> new SimpleGrantedAuthority(role.getRoleName())) 
+                .map(role -> {
+                    String roleName = role.getRoleName();
+                    String authority = roleName.startsWith("ROLE_") ? roleName : "ROLE_" + roleName;
+                    return new SimpleGrantedAuthority(authority);
+                })
                 .collect(Collectors.toList());
     }
 

@@ -1,13 +1,10 @@
 package com.example.bookshop.config;
-import com.example.bookshop.enums.BookStatus;
 import com.example.bookshop.entity.Author;
-import com.example.bookshop.entity.Book;
 import com.example.bookshop.entity.Category;
 import com.example.bookshop.entity.Publisher;
 import com.example.bookshop.entity.Role;
 import com.example.bookshop.entity.User;
 import com.example.bookshop.repository.AuthorRepository;
-import com.example.bookshop.repository.BookRepository;
 import com.example.bookshop.repository.CategoryRepository;
 import com.example.bookshop.repository.PublisherRepository;
 import com.example.bookshop.repository.RoleRepository;
@@ -31,7 +28,6 @@ public class DatabaseInitializer implements CommandLineRunner {
     private final CategoryRepository categoryRepository;
     private final PublisherRepository publisherRepository;
     private final AuthorRepository authorRepository;
-    private final BookRepository bookRepository;
 
     @Override
     public void run(String... args) throws Exception {
@@ -40,8 +36,6 @@ public class DatabaseInitializer implements CommandLineRunner {
         initCategories();
         initPublishers();
         initAuthors();
-        
-        initBooks();
     }
 
     private void initRolesAndAdmin() {
@@ -84,109 +78,77 @@ public class DatabaseInitializer implements CommandLineRunner {
     }
 
     private void initCategories() {
-        if (categoryRepository.count() == 0) {
-            Category cat1 = new Category();
-            cat1.setName("Văn học Trong Nước");
-            cat1.setDescription("Các tác phẩm văn học của tác giả Việt Nam");
-            
-            Category cat2 = new Category();
-            cat2.setName("Văn học Nước Ngoài");
-            cat2.setDescription("Các tác phẩm văn học kinh điển thế giới");
-            
-            Category cat3 = new Category();
-            cat3.setName("Khoa học - Viễn tưởng");
-            cat3.setDescription("Sách khám phá khoa học và viễn tưởng");
-
-            categoryRepository.saveAll(List.of(cat1, cat2, cat3));
-            System.out.println("Đã khởi tạo dữ liệu Category!");
-        }
+        getOrCreateCategory("Văn học Trong Nước", "Các tác phẩm văn học của tác giả Việt Nam");
+        getOrCreateCategory("Văn học Nước Ngoài", "Các tác phẩm văn học kinh điển thế giới");
+        getOrCreateCategory("Khoa học - Viễn tưởng", "Sách khám phá khoa học và viễn tưởng");
+        getOrCreateCategory("Kinh tế - Kỹ năng", "Sách kinh doanh kỹ năng sống và phát triển bản thân");
+        getOrCreateCategory("Công nghệ Thông tin", "Sách lập trình công nghệ và kỹ thuật phần mềm");
+        System.out.println("Đã khởi tạo dữ liệu Category!");
     }
 
     private void initPublishers() {
-        if (publisherRepository.count() == 0) {
-            Publisher pub1 = new Publisher();
-            pub1.setName("NXB Trẻ");
-            
-            Publisher pub2 = new Publisher();
-            pub2.setName("NXB Kim Đồng");
-            
-            Publisher pub3 = new Publisher();
-            pub3.setName("NXB Nhã Nam");
-
-            publisherRepository.saveAll(List.of(pub1, pub2, pub3));
-            System.out.println("Đã khởi tạo dữ liệu Publisher!");
-        }
+        getOrCreatePublisher("NXB Trẻ");
+        getOrCreatePublisher("NXB Kim Đồng");
+        getOrCreatePublisher("NXB Nhã Nam");
+        getOrCreatePublisher("NXB Văn Học");
+        getOrCreatePublisher("NXB Thế Giới");
+        getOrCreatePublisher("NXB Dân Trí");
+        getOrCreatePublisher("NXB Bách Khoa");
+        System.out.println("Đã khởi tạo dữ liệu Publisher!");
     }
 
     private void initAuthors() {
-        if (authorRepository.count() == 0) {
-            Author author1 = new Author();
-            author1.setName("Nguyễn Nhật Ánh");
-            
-            Author author2 = new Author();
-            author2.setName("J.K. Rowling");
-            
-            Author author3 = new Author();
-            author3.setName("Tô Hoài");
-
-            authorRepository.saveAll(List.of(author1, author2, author3));
-            System.out.println("Đã khởi tạo dữ liệu Author!");
-        }
+        getOrCreateAuthor("Nguyễn Nhật Ánh");
+        getOrCreateAuthor("J.K. Rowling");
+        getOrCreateAuthor("Tô Hoài");
+        getOrCreateAuthor("Vũ Trọng Phụng");
+        getOrCreateAuthor("Nam Cao");
+        getOrCreateAuthor("Nguyễn Ngọc Tư");
+        getOrCreateAuthor("Paulo Coelho");
+        getOrCreateAuthor("Antoine de Saint-Exupéry");
+        getOrCreateAuthor("Haruki Murakami");
+        getOrCreateAuthor("Stephen Hawking");
+        getOrCreateAuthor("Carl Sagan");
+        getOrCreateAuthor("Lưu Từ Hân");
+        getOrCreateAuthor("Dale Carnegie");
+        getOrCreateAuthor("James Clear");
+        getOrCreateAuthor("Robert Kiyosaki");
+        getOrCreateAuthor("Robert C. Martin");
+        getOrCreateAuthor("Craig Walls");
+        System.out.println("Đã khởi tạo dữ liệu Author!");
     }
 
-    private void initBooks() {
-        if (bookRepository.count() == 0) {
-            try {
-                Category vanHocTrongNuoc = categoryRepository.findAll().stream()
-                        .filter(c -> c.getName().equals("Văn học Trong Nước")).findFirst().orElse(null);
-                
-                Category vanHocNuocNgoai = categoryRepository.findAll().stream()
-                        .filter(c -> c.getName().equals("Văn học Nước Ngoài")).findFirst().orElse(null);
+    private Category getOrCreateCategory(String name, String description) {
+        return categoryRepository.findAll().stream()
+                .filter(c -> c.getName().equalsIgnoreCase(name))
+                .findFirst()
+                .orElseGet(() -> {
+                    Category cat = new Category();
+                    cat.setName(name);
+                    cat.setDescription(description);
+                    return categoryRepository.save(cat);
+                });
+    }
 
-                Publisher nxbTre = publisherRepository.findAll().stream()
-                        .filter(p -> p.getName().equals("NXB Trẻ")).findFirst().orElse(null);
-                        
-                Publisher nxbKimDong = publisherRepository.findAll().stream()
-                        .filter(p -> p.getName().equals("NXB Kim Đồng")).findFirst().orElse(null);
+    private Publisher getOrCreatePublisher(String name) {
+        return publisherRepository.findAll().stream()
+                .filter(p -> p.getName().equalsIgnoreCase(name))
+                .findFirst()
+                .orElseGet(() -> {
+                    Publisher pub = new Publisher();
+                    pub.setName(name);
+                    return publisherRepository.save(pub);
+                });
+    }
 
-                Author nguyenNhatAnh = authorRepository.findAll().stream()
-                        .filter(a -> a.getName().equals("Nguyễn Nhật Ánh")).findFirst().orElse(null);
-                        
-                Author jkRowling = authorRepository.findAll().stream()
-                        .filter(a -> a.getName().equals("J.K. Rowling")).findFirst().orElse(null);
-
-                if (vanHocTrongNuoc != null && nxbTre != null && nguyenNhatAnh != null) {
-                    Book book1 = new Book();
-                    book1.setTitle("Mắt Biếc"); 
-                    book1.setDescription("Một trong những tác phẩm nổi tiếng nhất của nhà văn Nguyễn Nhật Ánh.");
-                    book1.setImageUrl("https://example.com/mat-biec.jpg");
-                    book1.setPrice(110000.0);   
-                    book1.setQuantity(50);
-                    book1.setPublishedYear(1990);
-                    book1.setStatus(BookStatus.AVAILABLE);
-                    book1.setCategory(vanHocTrongNuoc);
-                    book1.setPublisher(nxbTre);
-                    book1.setAuthors(Set.of(nguyenNhatAnh)); 
-
-                    Book book2 = new Book();
-                    book2.setTitle("Harry Potter và Hòn đá Phù thủy");
-                    book2.setDescription("Cuốn sách đầu tiên trong loạt truyện giả tưởng Harry Potter.");
-                    book2.setImageUrl("https://example.com/harry-potter-1.jpg");
-                    book2.setPrice(150000.0);
-                    book2.setQuantity(100);
-                    book2.setPublishedYear(1997);
-                    book2.setStatus(BookStatus.AVAILABLE);
-                    book2.setCategory(vanHocNuocNgoai);
-                    book2.setPublisher(nxbKimDong);
-                    book2.setAuthors(Set.of(jkRowling));
-
-                    bookRepository.saveAll(List.of(book1, book2));
-                    System.out.println("Đã khởi tạo dữ liệu Book!");
-                }
-            } catch (Exception e) {
-                System.err.println("-> LỖI KHI TẠO BOOK:");
-                e.printStackTrace();
-            }
-        }
+    private Author getOrCreateAuthor(String name) {
+        return authorRepository.findAll().stream()
+                .filter(a -> a.getName().equalsIgnoreCase(name))
+                .findFirst()
+                .orElseGet(() -> {
+                    Author auth = new Author();
+                    auth.setName(name);
+                    return authorRepository.save(auth);
+                });
     }
 }

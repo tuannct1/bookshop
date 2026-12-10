@@ -88,6 +88,7 @@ public class AuthService {
         TokenPayload accessPayload = jwtService.generateAccessToken(userDetails);
         TokenPayload refreshPayload = jwtService.generateRefreshToken(userDetails);
         long ttlInMilliseconds = refreshPayload.getExpiredTime().getTime() - System.currentTimeMillis();
+        
         refreshTokenRepository.save(RefreshToken.builder()
             .jwtId(refreshPayload.getJwtId())
             .email(userDetails.getUsername())

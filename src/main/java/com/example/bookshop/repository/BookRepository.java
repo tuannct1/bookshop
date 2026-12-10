@@ -1,5 +1,7 @@
 package com.example.bookshop.repository;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -38,4 +40,12 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     Page<Book> filterBooks(@Param("categoryId") Long categoryId, 
                            @Param("keyword") String keyword, 
                            Pageable pageable);
+
+    @Query("SELECT DISTINCT b FROM Book b " +
+           "LEFT JOIN FETCH b.category " +
+           "LEFT JOIN FETCH b.publisher " +
+           "LEFT JOIN FETCH b.authors " +
+           "WHERE b.status != com.example.bookshop.enums.BookStatus.DISCONTINUED " +
+           "AND b.status != com.example.bookshop.enums.BookStatus.HIDDEN")
+    List<Book> findAllActiveBooksWithDetails();
 }

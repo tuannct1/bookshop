@@ -60,7 +60,7 @@ public class ChatService {
                 .id(savedMessage.getId())
                 .roomId(chatRoom.getId())
                 .senderId(sender.getId())
-                .senderName(sender.getFullName()) // Giả sử User có field fullName
+                .senderName(sender.getFullName()) 
                 .content(savedMessage.getContent())
                 .createdAt(savedMessage.getCreatedAt())
                 .build();
@@ -93,7 +93,7 @@ public class ChatService {
     return rooms.stream().map(room -> ChatRoomResponse.builder()
             .id(room.getId())
             .userId(room.getUser().getId())
-            .userName(room.getUser().getFullName()) // Hoặc getEmail()
+            .userName(room.getUser().getFullName()) 
             .status(room.getStatus().name())
             .build()
     ).toList();

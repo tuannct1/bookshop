@@ -1,6 +1,7 @@
 package com.example.bookshop.controller;
 
 import com.example.bookshop.dto.request.CheckoutRequestDTO;
+import com.example.bookshop.dto.response.ApiResponse;
 import com.example.bookshop.dto.response.OrderResponseDTO;
 import com.example.bookshop.enums.OrderStatus;
 import com.example.bookshop.enums.PaymentStatus;
@@ -29,51 +30,52 @@ public class OrderController {
     private final OrderService orderService;
     private final VNPayService vnPayService;
     @PostMapping("/checkout")
-    public ResponseEntity<OrderResponseDTO> checkout(@Valid @RequestBody CheckoutRequestDTO requestDTO, @AuthenticationPrincipal CustomUserDetails userDetails) {
+    public ResponseEntity<ApiResponse<OrderResponseDTO>> checkout(@Valid @RequestBody CheckoutRequestDTO requestDTO, @AuthenticationPrincipal CustomUserDetails userDetails) {
         Long currentUserId = userDetails.getId();       
         OrderResponseDTO response = orderService.checkout(currentUserId, requestDTO);     
-        return new ResponseEntity<>(response, HttpStatus.CREATED); 
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Đặt hàng thành công", response)); 
     }
     @GetMapping("/my-orders")
-    public ResponseEntity<List<OrderResponseDTO>> getMyOrders(
+    public ResponseEntity<ApiResponse<List<OrderResponseDTO>>> getMyOrders(
         @AuthenticationPrincipal CustomUserDetails userDetails,
         @RequestParam(required = false) OrderStatus status) { 
         Long userId = userDetails.getId();       
         List<OrderResponseDTO> response = orderService.getMyOrders(userId, status);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách đơn hàng thành công", response));
     }
     @GetMapping("/{orderId}")
-    public ResponseEntity<OrderResponseDTO> getOrderById(
+    public ResponseEntity<ApiResponse<OrderResponseDTO>> getOrderById(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long orderId) {
         Long userId = userDetails.getId();          
         OrderResponseDTO response = orderService.getOrderById(userId, orderId);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success("Lấy chi tiết đơn hàng thành công", response));
     }
     @PutMapping("/{orderId}/cancel")
-    public ResponseEntity<OrderResponseDTO> cancelOrder(
+    public ResponseEntity<ApiResponse<OrderResponseDTO>> cancelOrder(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long orderId) {
         Long userId = userDetails.getId();            
         OrderResponseDTO response = orderService.cancelOrder(userId, orderId);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success("Hủy đơn hàng thành công", response));
     }
     @PostMapping("/{orderId}/reorder")
-    public ResponseEntity<String> reOrder(
+    public ResponseEntity<ApiResponse<Void>> reOrder(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long orderId) {     
         Long userId = userDetails.getId();        
         orderService.reOrder(userId, orderId);
-        return ResponseEntity.ok("Đã thêm các sản phẩm từ đơn hàng cũ vào giỏ hàng.");
+        return ResponseEntity.ok(ApiResponse.success("Đã thêm các sản phẩm từ đơn hàng cũ vào giỏ hàng.", null));
     }
     @PutMapping("/{orderId}/confirm")
-    public ResponseEntity<OrderResponseDTO> confirmReceipt(
+    public ResponseEntity<ApiResponse<OrderResponseDTO>> confirmReceipt(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long orderId) {
         
         Long userId = userDetails.getId();      
         OrderResponseDTO response = orderService.confirmReceipt(userId, orderId);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success("Xác nhận đã nhận hàng thành công", response));
     }
 
     @GetMapping("/vnpay-return")

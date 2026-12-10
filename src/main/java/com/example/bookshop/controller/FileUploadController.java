@@ -1,5 +1,6 @@
 package com.example.bookshop.controller;
 
+import com.example.bookshop.dto.response.ApiResponse;
 import com.example.bookshop.service.FileUploadService;
 
 import lombok.RequiredArgsConstructor;
@@ -19,17 +20,17 @@ public class FileUploadController {
     private final FileUploadService fileUploadService;
 
     @PostMapping("/image")
-    public ResponseEntity<?> uploadImage(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<ApiResponse<Map<String, String>>> uploadImage(@RequestParam("file") MultipartFile file) {
         try {
             String imageUrl = fileUploadService.uploadFile(file);
             
             Map<String, String> response = new HashMap<>();
             response.put("imageUrl", imageUrl);
             
-            return ResponseEntity.ok(response);
+            return ResponseEntity.ok(ApiResponse.success("Upload ảnh thành công", response));
             
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body("Upload thất bại: " + e.getMessage());
+            return ResponseEntity.badRequest().body(ApiResponse.error("Upload thất bại: " + e.getMessage()));
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.example.bookshop.controller;
 
 import com.example.bookshop.dto.request.ReturnRequestDTO;
+import com.example.bookshop.dto.response.ApiResponse;
 import com.example.bookshop.dto.response.ReturnResponseDTO;
 import com.example.bookshop.enums.ReturnStatus;
 import com.example.bookshop.security.CustomUserDetails;
@@ -24,7 +25,7 @@ public class ReturnRequestController {
     private final ReturnRequestService returnRequestService;
 
     @PostMapping("/order/{orderId}")
-    public ResponseEntity<ReturnResponseDTO> createReturnRequest(
+    public ResponseEntity<ApiResponse<ReturnResponseDTO>> createReturnRequest(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long orderId,
             @Valid @RequestBody ReturnRequestDTO requestDTO) { 
@@ -33,33 +34,34 @@ public class ReturnRequestController {
         
         ReturnResponseDTO response = returnRequestService.createRequest(userId, orderId, requestDTO);
         
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Tạo yêu cầu trả hàng thành công", response));
     }
     @PutMapping("/{requestId}/status")
-    public ResponseEntity<ReturnResponseDTO> updateReturnStatus(
+    public ResponseEntity<ApiResponse<ReturnResponseDTO>> updateReturnStatus(
             @PathVariable Long requestId,
             @RequestParam ReturnStatus status) {
         
         ReturnResponseDTO response = returnRequestService.updateReturnStatus(requestId, status);
         
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật trạng thái yêu cầu trả hàng thành công", response));
     }
     @GetMapping
-    public ResponseEntity<Page<ReturnResponseDTO>> getAllRequests(
+    public ResponseEntity<ApiResponse<Page<ReturnResponseDTO>>> getAllRequests(
             @RequestParam(required = false) ReturnStatus status,
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         
         Page<ReturnResponseDTO> response = returnRequestService.getAllRequestsForAdmin(status, pageable);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách yêu cầu trả hàng thành công", response));
     }
 
     @GetMapping("/my-requests")
-    public ResponseEntity<Page<ReturnResponseDTO>> getMyRequests(
+    public ResponseEntity<ApiResponse<Page<ReturnResponseDTO>>> getMyRequests(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         
         Long userId = userDetails.getId();
         Page<ReturnResponseDTO> response = returnRequestService.getMyReturnRequests(userId, pageable);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách yêu cầu trả hàng của tôi thành công", response));
     }
 }

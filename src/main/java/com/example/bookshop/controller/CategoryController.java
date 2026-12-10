@@ -3,6 +3,7 @@ package com.example.bookshop.controller;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.bookshop.dto.request.CategoryRequest;
+import com.example.bookshop.dto.response.ApiResponse;
 import com.example.bookshop.dto.response.CategoryResponse;
 import com.example.bookshop.service.CategoryService;
 
@@ -32,33 +33,34 @@ public class CategoryController {
     }
     
     @GetMapping
-    public ResponseEntity<List<CategoryResponse>> getCategories() {
+    public ResponseEntity<ApiResponse<List<CategoryResponse>>> getCategories() {
         List<CategoryResponse> categoryResponses = categoryService.getCategories();
-        return ResponseEntity.ok(categoryResponses);
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách danh mục thành công", categoryResponses));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<CategoryResponse> getCategory(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<CategoryResponse>> getCategory(@PathVariable Long id) {
         CategoryResponse categoryResponse = categoryService.getCategory(id);
-        return ResponseEntity.ok(categoryResponse);
+        return ResponseEntity.ok(ApiResponse.success("Lấy thông tin danh mục thành công", categoryResponse));
     }   
     
     @PostMapping
-    public ResponseEntity<CategoryResponse> createCategory(@Valid @RequestBody CategoryRequest request) {
+    public ResponseEntity<ApiResponse<CategoryResponse>> createCategory(@Valid @RequestBody CategoryRequest request) {
         CategoryResponse categoryResponse = categoryService.createCategory(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(categoryResponse);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Tạo danh mục thành công", categoryResponse));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<CategoryResponse> updateCategory(@PathVariable Long id,@Valid @RequestBody CategoryRequest request) {  
+    public ResponseEntity<ApiResponse<CategoryResponse>> updateCategory(@PathVariable Long id,@Valid @RequestBody CategoryRequest request) {  
         CategoryResponse categoryResponse = categoryService.updateCategory(id, request);   
-         return ResponseEntity.ok(categoryResponse);
+         return ResponseEntity.ok(ApiResponse.success("Cập nhật danh mục thành công", categoryResponse));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteCategory(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Void>> deleteCategory(@PathVariable Long id) {
         categoryService.deleteCategory(id);
-        return ResponseEntity.ok("Category deleted successfully");
+        return ResponseEntity.ok(ApiResponse.success("Category deleted successfully", null));
     }
     
 }
