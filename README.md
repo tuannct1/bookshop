@@ -59,8 +59,8 @@ spring.application.name=bookshop
 
 # 1. Cấu hình kết nối MySQL
 spring.datasource.url=jdbc:mysql://localhost:3306/spring_bookshop?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-spring.datasource.username=root
-spring.datasource.password=123456
+spring.datasource.username=${DB_USERNAME:root}
+spring.datasource.password=${DB_PASSWORD}
 
 # 2. Cấu hình Hibernate / JPA để tự sinh bảng
 spring.jpa.show-sql=true
@@ -69,7 +69,7 @@ spring.jpa.hibernate.ddl-auto=update
 spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
 
 # 3. Secret Key JWT
-jwt.secret=+HOWZ2cfLZ/6E8OIG/OI9JB9j2ZUpMKVSEwEc0dRCRsT+NqvdBZbWyrMLzsgg1LjPdcb62eiRZYm0AC5j59Ie5PLCYjwIFqBwzuCPRVvnXI=
+jwt.secret=${JWT_SECRET}
 
 # 4. Cấu hình Redis
 spring.data.redis.host=localhost
@@ -78,15 +78,15 @@ spring.data.redis.port=6379
 # 5. Cấu hình Email (SMTP)
 spring.mail.host=smtp.gmail.com
 spring.mail.port=587
-spring.mail.username=congtuan12052005@gmail.com
-spring.mail.password=jvtmhflocgisdzqv
+spring.mail.username=${SMTP_USERNAME}
+spring.mail.password=${SMTP_PASSWORD}
 spring.mail.properties.mail.smtp.auth=true
 spring.mail.properties.mail.smtp.starttls.enable=true
 
 # 6. Cấu hình Cloudinary
-cloudinary.cloud-name=v2o9ftih
-cloudinary.api-key=447992219684214
-cloudinary.api-secret=5dHCfcO4ZwkLDRo_tPDJSy0M6Kw
+cloudinary.cloud-name=${CLOUDINARY_CLOUD_NAME}
+cloudinary.api-key=${CLOUDINARY_API_KEY}
+cloudinary.api-secret=${CLOUDINARY_API_SECRET}
 
 # 7. Giới hạn dung lượng file upload
 
@@ -94,7 +94,43 @@ spring.servlet.multipart.max-file-size=5MB
 spring.servlet.multipart.max-request-size=5MB
 
 # 8. Cấu hình VNPAY Sandbox
-vnpay.tmnCode=HXHKUEOE
-vnpay.hashSecret=FWUZIRCKGWBPYKFTVYDMYMEPGLAHINHZ
-vnpay.payUrl=[https://sandbox.vnpayment.vn/paymentv2/vpcpay.html](https://sandbox.vnpayment.vn/paymentv2/vpcpay.html)
+vnpay.tmnCode=${VNPAY_TMN_CODE}
+vnpay.hashSecret=${VNPAY_HASH_SECRET}
+vnpay.payUrl=${VNPAY_PAY_URL:https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html}
 vnpay.returnUrl=http://localhost:8080/api/orders/vnpay-return
+
+Set these environment variables before starting the application: `DB_PASSWORD`, `JWT_SECRET`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `VNPAY_TMN_CODE`, and `VNPAY_HASH_SECRET`. `DB_USERNAME` defaults to `root`; `VNPAY_PAY_URL` defaults to the VNPay test endpoint. To seed the initial accounts, optionally set `APP_SEED_ADMIN_PASSWORD` and/or `APP_SEED_STAFF_PASSWORD`.
+
+#### 👥 Test Accounts
+
+Pre-configured accounts for testing different roles:
+
+| Username / Email | Password | Role | Description |
+| :--- | :--- | :--- | :--- |
+| `admin@gmail.com` | Set `APP_SEED_ADMIN_PASSWORD` | `ROLE_ADMIN` | Seeded when the environment variable is configured; full access to catalog management, order state updates, return requests moderation, and admin live support chat |
+| `staff@gmail.com` | Set `APP_SEED_STAFF_PASSWORD` | `ROLE_STAFF` | Seeded when the environment variable is configured |
+| *(Register via API)* | *(User choice)* | `ROLE_USER` | Browse catalog, manage shopping cart, checkout via VNPay, submit product reviews, and initiate user support chat |
+
+---
+
+## 📖 API Documentation (Swagger UI)
+
+Explore and test all API endpoints interactively via Swagger UI:
+
+👉 **[http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)**
+
+**How to authenticate in Swagger UI:**
+1. Call `POST /api/auth/login` with credentials above to obtain an `accessToken`.
+2. Click the **Authorize** button (top right).
+3. Paste the token into the Value box (e.g., `Bearer <your_access_token>`) and click **Authorize** ➔ **Close**.
+
+---
+
+## 🧪 Testing & Build
+
+- **Run Tests locally**:
+  ```bash
+  ./mvnw test        # Linux/macOS
+  .\mvnw.cmd test    # Windows
+  # or with installed Maven
+  mvn test

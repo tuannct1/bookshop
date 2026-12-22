@@ -97,7 +97,8 @@ public class OrderService {
     } else {
         responseDTO.setPaymentUrl(null); 
     }
-    return responseDTO;    
+    return responseDTO;
+
 }
     public List<OrderResponseDTO> getMyOrders(Long userId, OrderStatus status) {
             List<Order> orders;
@@ -132,6 +133,10 @@ public class OrderService {
             throw new RuntimeException("Bạn không có quyền hủy đơn hàng này.");
         }
 
+        if (order.getPaymentStatus() == PaymentStatus.PAID) {
+            throw new RuntimeException("Không thể hủy đơn hàng đã thanh toán thành công.");
+        }
+
         if (order.getStatus() != OrderStatus.PENDING) {
             throw new RuntimeException("Không thể hủy đơn hàng đang ở trạng thái: " + order.getStatus());
         }
@@ -150,6 +155,7 @@ public class OrderService {
 
         return orderMapper.toResponse(savedOrder);
     }
+
     @Transactional
     public void reOrder(Long userId, Long orderId) {
         Order oldOrder = orderRepository.findById(orderId)
@@ -246,7 +252,13 @@ public class OrderService {
     public void updatePaymentStatus(Long orderId, PaymentStatus newStatus) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng"));
+
         order.setPaymentStatus(newStatus);
+
+        if (newStatus == PaymentStatus.PAID && order.getStatus() == OrderStatus.PENDING) {
+            order.setStatus(OrderStatus.PROCESSING);
+        }
+
         orderRepository.save(order);
     }
 }

@@ -11,6 +11,7 @@ import com.example.bookshop.repository.RoleRepository;
 import com.example.bookshop.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -29,6 +30,12 @@ public class DatabaseInitializer implements CommandLineRunner {
     private final PublisherRepository publisherRepository;
     private final AuthorRepository authorRepository;
 
+    @Value("${app.seed.admin-password:}")
+    private String adminPassword;
+
+    @Value("${app.seed.staff-password:}")
+    private String staffPassword;
+
     @Override
     public void run(String... args) throws Exception {
         initRolesAndAdmin();
@@ -39,41 +46,77 @@ public class DatabaseInitializer implements CommandLineRunner {
     }
 
     private void initRolesAndAdmin() {
-        if (roleRepository.count() == 0) {
-            Role roleUser = new Role();
-            roleUser.setRoleName("ROLE_USER"); 
-
-            Role roleAdmin = new Role();
-            roleAdmin.setRoleName("ROLE_ADMIN");
-
-            roleRepository.saveAll(List.of(roleUser, roleAdmin));
-            System.out.println("Đã khởi tạo thành công dữ liệu cho bảng Role!");
-        }
+        createRoleIfNotFound("ROLE_USER");
+        createRoleIfNotFound("ROLE_ADMIN");
+        createRoleIfNotFound("ROLE_STAFF");
 
         String adminEmail = "admin@gmail.com"; 
         if (!userRepository.existsByEmail(adminEmail)) {
-            try {
-                Role role = roleRepository.findByRoleName("ROLE_ADMIN")
-                        .orElseThrow(() -> new RuntimeException("Lỗi: Không tìm thấy ROLE_ADMIN."));
+            if (adminPassword.isBlank()) {
+                System.out.println("-> Bỏ qua tạo Admin: chưa cấu hình APP_SEED_ADMIN_PASSWORD.");
+            } else {
+                try {
+                    Role role = roleRepository.findByRoleName("ROLE_ADMIN")
+                            .orElseThrow(() -> new RuntimeException("Lỗi: Không tìm thấy ROLE_ADMIN."));
 
-                User admin = new User();
-                admin.setEmail(adminEmail);
-                admin.setPassword(passwordEncoder.encode("admin123")); 
-                admin.setFullName("Quản trị viên");
-                admin.setActive(true); 
-                admin.setRoles(Set.of(role)); 
+                    User admin = new User();
+                    admin.setEmail(adminEmail);
+                    admin.setPassword(passwordEncoder.encode(adminPassword));
+                    admin.setFullName("Quản trị viên");
+                    admin.setActive(true);
+                    admin.setRoles(Set.of(role));
 
-                userRepository.save(admin);
-                System.out.println("=========================================================");
-                System.out.println("-> TẠO ADMIN THÀNH CÔNG!");
-                System.out.println("-> Email: " + adminEmail);
-                System.out.println("=========================================================");
-            } catch (Exception e) {
-                System.err.println("-> LỖI KHI TẠO ADMIN:");
-                e.printStackTrace();
+                    userRepository.save(admin);
+                    System.out.println("=========================================================");
+                    System.out.println("-> TẠO ADMIN THÀNH CÔNG!");
+                    System.out.println("-> Email: " + adminEmail);
+                    System.out.println("=========================================================");
+                } catch (Exception e) {
+                    System.err.println("-> LỖI KHI TẠO ADMIN:");
+                    e.printStackTrace();
+                }
             }
         } else {
             System.out.println("-> Tài khoản Admin (" + adminEmail + ") đã tồn tại trong database.");
+        }
+
+        String staffEmail = "staff@gmail.com";
+        if (!userRepository.existsByEmail(staffEmail)) {
+            if (staffPassword.isBlank()) {
+                System.out.println("-> Bỏ qua tạo Staff: chưa cấu hình APP_SEED_STAFF_PASSWORD.");
+            } else {
+                try {
+                    Role staffRole = roleRepository.findByRoleName("ROLE_STAFF")
+                            .orElseThrow(() -> new RuntimeException("Lỗi: Không tìm thấy ROLE_STAFF."));
+
+                    User staff = new User();
+                    staff.setEmail(staffEmail);
+                    staff.setPassword(passwordEncoder.encode(staffPassword));
+                    staff.setFullName("Nhân viên vận hành");
+                    staff.setActive(true);
+                    staff.setRoles(Set.of(staffRole));
+
+                    userRepository.save(staff);
+                    System.out.println("=========================================================");
+                    System.out.println("-> TẠO STAFF THÀNH CÔNG!");
+                    System.out.println("-> Email: " + staffEmail);
+                    System.out.println("=========================================================");
+                } catch (Exception e) {
+                    System.err.println("-> LỖI KHI TẠO STAFF:");
+                    e.printStackTrace();
+                }
+            }
+        } else {
+            System.out.println("-> Tài khoản Staff (" + staffEmail + ") đã tồn tại trong database.");
+        }
+    }
+
+    private void createRoleIfNotFound(String roleName) {
+        if (roleRepository.findByRoleName(roleName).isEmpty()) {
+            Role role = new Role();
+            role.setRoleName(roleName);
+            roleRepository.save(role);
+            System.out.println("Đã khởi tạo Role: " + roleName);
         }
     }
 

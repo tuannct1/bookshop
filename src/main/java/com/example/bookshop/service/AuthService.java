@@ -25,7 +25,9 @@ import lombok.RequiredArgsConstructor;
 import java.text.ParseException;
 import java.util.Collections;
 import java.util.Date;
+import java.util.List;
 import java.util.Random;
+import java.util.stream.Collectors;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -94,9 +96,12 @@ public class AuthService {
             .email(userDetails.getUsername())
             .expiredTime(ttlInMilliseconds)
             .build());
+        List<String> roles = extractRoles(userDetails);
         return LoginResponse.builder()
         .accessToken(accessPayload.getToken())
         .refreshToken(refreshPayload.getToken())
+        .role(roles.isEmpty() ? null : roles.get(0))
+        .roles(roles)
         .build();   
     }
     
@@ -145,9 +150,12 @@ public class AuthService {
                     .expiredTime(ttlInMilliseconds)
                     .build());
 
+            List<String> roles = extractRoles(userDetails);
             return LoginResponse.builder()
                     .accessToken(newAccessPayload.getToken())
                     .refreshToken(newRefreshPayload.getToken())
+                    .role(roles.isEmpty() ? null : roles.get(0))
+                    .roles(roles)
                     .build();
 
         } catch (Exception e) {
@@ -155,6 +163,12 @@ public class AuthService {
         }
     }
 
+
+    private List<String> extractRoles(CustomUserDetails userDetails) {
+        return userDetails.getAuthorities().stream()
+                .map(authority -> authority.getAuthority())
+                .collect(Collectors.toList());
+    }
 
     private String generateOTP() {
         Random random = new Random();

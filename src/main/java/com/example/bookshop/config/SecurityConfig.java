@@ -99,7 +99,19 @@ public class SecurityConfig {
                 .requestMatchers("/", "/home", "/api/register", "/api/login", "/api/auth/**", "/css/**", "/js/**", "/error", "/api/refresh", "/api/verify-email","/ws-chat/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/books/**", "/api/categories/**").permitAll()
                 .requestMatchers("/api/orders/vnpay-return").permitAll()
-                .requestMatchers("/api/books/**").hasRole("ADMIN")
+                .requestMatchers("/api/admin/reports/**").hasRole("ADMIN")
+                .requestMatchers(
+                        "/api/admin/orders/**",
+                        "/api/admin/books/**",
+                        "/api/admin/categories/**",
+                        "/api/admin/authors/**",
+                        "/api/admin/publishers/**",
+                        "/api/admin/chat/**"
+                ).hasAnyRole("ADMIN", "STAFF")
+                .requestMatchers(HttpMethod.POST, "/api/books/**", "/api/categories/**", "/api/authors/**", "/api/publishers/**").hasAnyRole("ADMIN", "STAFF")
+                .requestMatchers(HttpMethod.PUT, "/api/books/**", "/api/categories/**", "/api/authors/**", "/api/publishers/**").hasAnyRole("ADMIN", "STAFF")
+                .requestMatchers(HttpMethod.DELETE, "/api/books/**", "/api/categories/**", "/api/authors/**", "/api/publishers/**").hasAnyRole("ADMIN", "STAFF")
+                .requestMatchers("/api/chat/rooms", "/api/chat/room/*/close").hasAnyRole("ADMIN", "STAFF")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 
